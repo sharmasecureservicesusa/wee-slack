@@ -1,5 +1,127 @@
 # Changelog
 
+## 2.10.2 (2024-02-18)
+
+Note: This will most likely be the last version before version 3.0.0, which is a mostly complete rewrite of the script with some breaking changes. Notably the configuration options have completely changed to be more in line with how the IRC plugin does it with a separate section for each Slack workspace. There will be some new features, but some existing features might also be dropped. Several bugs have been fixed, but of course new ones may have been introduced too.
+
+### Bug fixes
+
+- Fix rendering of text styles for certain messages (regression from version v2.10.0).
+- Only open subscribed threads with `auto_open_threads` enabled (fixes #803, fixes #830).
+- Mark conversation/thread as read when `/buffer set unread` is run.
+- Handle millisecond-level timestamps in attachments (PR #905).
+- Handle Firefox containers in `extract_token_from_browser.py` (PR #909).
+- Properly fix rendering of `<` and `>` (fixes #908). The fix in v2.10.1 only fixed it for normal text, not e.g. code blocks and attachments.
+- Support color rich text elements (fixes #912).
+- Correctly show reactions with more than 50 users.
+- Make /thread work on thread replies.
+- Add no-secretstorage option for `extract_token_from_browser.py`.
+
+## 2.10.1 (2023-09-22)
+
+### Slack API changes
+
+- Fix the connection to the websocket when using session (`xoxc-`) tokens. These connections started failing after a change in the Slack API which made wee-slack unable to run at all (fixes #901).
+
+### Bug fixes
+
+- Fix being invited to a private channel not working.
+- Add join messages for your own user to hotlist (if unread).
+- Prevent errors being printed in core buffer on events for unknown channels.
+- Fix rendering of `<` and `>`. A regression in 2.10.0 made these be removed.
+- Fix rendering of huddles. A regression in 2.10.0 made the text for huddle messages duplicated.
+- Fix rendering of emojis when `render_emoji_as_string` is set to `both`. A regression in 2.10.0 made emojis show twice with this option (PR #902).
+- Print an error message when running the `/reply` command without any arguments (fixes #900).
+
+## 2.10.0 (2023-08-24)
+
+### WeeChat compatibility
+
+- Support multiline rendering in WeeChat >= 4.0.0.
+
+### Features
+
+- Display link to join huddle when started (PR #885).
+- Support Chromium, Chrome and Firefox snap in `extract_token_from_browser.py` (PR #884).
+- Detect default Firefox profile in `extract_token_from_browser.py` (PR #887).
+- Support specifying profile to use in `extract_token_from_browser.py` (PR #884, PR #887).
+- Read new local storage format for Firefox in `extract_token_from_browser.py` (PR #887).
+- Automatically enable emoji/usergroups completion.
+- Add info to get contents of a message (fixes #889).
+- Filter channel list based on regular expression (PR #896).
+
+### Bug fixes
+
+- Support `/msg *` in thread buffers (fixes #888).
+- Improve rendering of messages by using the `rich_text` block (fixes #354, fixes #550, fixes #893).
+
+### Slack API changes
+
+- Fix showing origin channel in previews of Slack messages when a message is linked after it was broken by an API change.
+
+### Other changes
+
+- Include a space between nicks in reaction string.
+- Update Dockerfile to use XDG directories (PR #894).
+
+## 2.9.1 (2022-10-30)
+
+### WeeChat compatibility
+
+- Update WeeChat version check to require >= 2.2. The reason for requiring this is that a feature of WeeChat 2.2 (specifying HTTP cookies) is necessary for adding support for the new type of session tokens added in version 2.9.0, so this should have been updated in that version.
+- Update usage of some deprecated WeeChat API methods.
+
+### Bug fixes
+
+- Open open IMs and MPIMs on start, not just unread (fixes #875).
+- Fix old type MPIMs not being marked as unread on start.
+- Evaluate value of the `weechat.look.buffer_time_format` option (fixes #871).
+- Fix link previews from apps not being recognized (fixes #834).
+- Show useful link for Slack posts.
+- Support receiving multiple header blocks in http responses. This was a regression introduced by implementing support for rate limiting in version 2.9.0.
+- Fall back to bot id as nick instead of a blank nick if no other info is available (it should be possible to fetch the nick, but that's a remaining bug).
+
+## 2.9.0 (2022-09-19)
+
+Note that Slack will make a breaking change in their API on September 20, 2022 (the day after this release), which means that all earlier versions of wee-slack will stop working. This release adds support for the change and will not be affected by it.
+
+Note that this will most likely be the last release supporting Python 2 (possibly apart from bug fixes and small features). The next major release will most likely require Python >= 3.3 or Python >= 3.6.
+
+### Slack API changes
+
+- Replaces usage of the `rtm.start` API method with other API methods. `rtm.start` will stop working on September 20, 2022 (fixes #866, PR #857).
+- Add support for the new type of session tokens (tokens starting with `xoxc-`), i.e. tokens pulled out of the official client which doesn't require registering the wee-slack app in Slack (fixes #844, PR #857).
+- Fix message changes not always being processed after API change.
+
+### Bug fixes
+
+- Fix alignment of multi line messages when `weechat.look.prefix_align` is set to `none`.
+- Fix compatibility with Python 2, which was broken in version 2.8.0.
+- Don't unhide buffers when reprinting messages (PR #839).
+- Make sure IMs and group IMs with unread messages are shown at start (fixes #551, PR #859, PR #857).
+- Properly retry requests when rate limited (PR #857).
+- Fix `/query` command not working for new group IMs (fixes #852, PR #857).
+- Include URL in message when block contains a URL (fixes #810, fixes #811, PR #863).
+
+## 2.8.0 (2021-05-11)
+
+### WeeChat compatibility
+
+- Add compatibility with WeeChat >= 3.2 (XDG directories).
+
+### Features
+
+- Include channel name in file names for downloaded files (fixes #836).
+- Add indicator for broadcast thread messages (PR #838).
+
+### Bug fixes
+
+- Fix nick not being shown for unknown/external users.
+- Fix a bug where the first line would use `prefix_same_nick` after reprinting messages if the first and last message were from the same person.
+- Fix some nicks missing in the nicklist of some channels (fixes #829).
+- Fix new MPIMs (group private chats) not appearing (fixes #825, fixes #833).
+- Fix some MPIMs showing up as private channels.
+
 ## 2.7.0 (2021-02-24)
 
 Note that this version changes the default value of the `background_load_all_history` option to `true`, but this will not change for existing installations. It is recommended to set it to `true` unless you experience performance issues. If you keep it at `false` you will experience these issues:
@@ -114,7 +236,7 @@ Note that you need to update the `weemoji.json` file when upgrading to this vers
 ## 2.4.0 (2020-01-16)
 
 - Support regex flags i, m and s for message edits.
-- Allow %h (weechat home) replacement in download_location (PR #690).
+- Allow %h (WeeChat home) replacement in download_location (PR #690).
 - Render "by invitation from" before reactions.
 - The command `/slack status` now prints the status if no arguments are given. Pass `-delete` to unset the status (fixes #574).
 - Add completion for channel names (fixes #235).
@@ -159,7 +281,7 @@ Note that you need to update the `weemoji.json` file when upgrading to this vers
 - Add option `files_download_location` to download uploaded files automatically (fixes #562, PR #666).
 - Add option `show_buflist_presence` to show/hide presence from buflist (PR #558).
 - Add command `/help` and add descriptions for all commands (fixes #363).
-- Remove command `/leave` (weechat aliases it to `/part` by default so we don't need to implement it specifically).
+- Remove command `/leave` (WeeChat aliases it to `/part` by default so we don't need to implement it specifically).
 - Remove command `/slack p` (only used for debugging).
 - Remove command `/slack openweb`, use `/slack linkarchive` instead.
 - Make command `/thread` open last thread in channel when called without arguments (PR #677).

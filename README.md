@@ -12,9 +12,10 @@ Table of Contents
   * [Dependencies](#dependencies)
   * [Setup](#setup)
      * [1. Install dependencies](#1-install-dependencies)
-     * [2. Download wee_slack.py to ~/.weechat/python](#2-download-wee_slackpy-to-weechatpython)
-     * [3. Start WeeChat](#3-start-weechat)
-     * [4. Add your Slack API token(s)](#4-add-your-slack-api-tokens)
+     * [2. Install and load wee-slack](#2-install-and-load-wee-slack)
+        * [From the WeeChat script repo](#from-the-weechat-script-repo)
+        * [From the GitHub repo](#from-the-github-repo)
+     * [3. Add your Slack API token(s)](#3-add-your-slack-api-tokens)
         * [Get a token with OAuth](#get-a-token-with-oauth)
         * [Get a session token](#get-a-session-token)
         * [Optional: Connecting to multiple teams](#optional-connecting-to-multiple-teams)
@@ -22,7 +23,6 @@ Table of Contents
   * [Commands and options](#commands-and-options)
      * [Threads](#threads)
      * [Emoji characters and tab completions of emoji names](#emoji-characters-and-tab-completions-of-emoji-names)
-     * [User group tab completions](#user-group-tab-completions)
      * [Cursor and mouse mode](#cursor-and-mouse-mode)
   * [Removing a team](#removing-a-team)
   * [Optional settings](#optional-settings)
@@ -34,8 +34,9 @@ Table of Contents
         * [Local notifications on macOS](#local-notifications-on-macos)
         * [Remote notifications](#remote-notifications)
      * [How do I send messages with multiple lines?](#how-do-i-send-messages-with-multiple-lines)
+        * [For WeeChat &lt; 4.0.0](#for-weechat--400)
   * [Known issues](#known-issues)
-  * [Development](#development)
+  * [Debugging](#debugging)
   * [Support](#support)
 
 Features
@@ -66,11 +67,11 @@ See [docs/contributing.md](./docs/contributing.md).
 
 Dependencies
 ------------
-  * WeeChat 1.3+ http://weechat.org/
+  * WeeChat 2.2+ http://weechat.org/
   * websocket-client https://pypi.python.org/pypi/websocket-client/
     * Since WeeChat 2.6, Python 3 modules are required, see https://weechat.org/blog/post/2019/07/02/Python-3-by-default
-  * Some distributions package weechat's plugin functionalities in separate packages.
-    Be sure that your weechat supports python plugins. Under Debian, install `weechat-python`
+  * Some distributions package WeeChat's plugin functionalities in separate packages.
+    Be sure that your WeeChat supports python plugins. Under Debian, install `weechat-python`
 
 Setup
 -----
@@ -79,7 +80,7 @@ Setup
 
 **Arch Linux**: `pacman -S python-websocket-client`
 
-**Debian/Ubuntu**: `apt install weechat-python python-websocket`. If using weechat 2.6 or newer, run `apt install weechat-python python3-websocket` instead.
+**Debian/Ubuntu**: `apt install weechat-python python3-websocket`
 
 **Fedora**: `dnf install python3-websocket-client`
 
@@ -87,30 +88,49 @@ Setup
 
 **OpenBSD**: `pkg_add weechat-python py3-websocket-client`
 
-**Other**: `pip3 install websocket-client`
+**Other**: `python3 -m pip install websocket-client`
 
-Note for **macOS**: If you installed weechat with Homebrew, you will have to locate the python runtime environment used.
-If `--with-python@2` was used, you should use: `sudo /usr/local/opt/python@2/bin/pip2 install websocket_client`
+### 2. Install and load wee-slack
 
-### 2. Download wee\_slack.py to ~/.weechat/python
+#### From the WeeChat script repo
 
-If you don't want wee\_slack to start automatically when weechat starts, you can skip the last command.
+The easiest way to install wee-slack is from inside WeeChat by running:
+`/script install slack.py`
+
+This will install and load it and enable automatically loading it when WeeChat
+starts.
+
+#### From the GitHub repo
+
+Alternatively, you can download the `wee_slack.py` script from the GitHub repo,
+either from the latest release or from the master branch and place it under the
+`python/` directory in [the WeeChat data files
+directory](https://weechat.org/files/doc/stable/weechat_user.en.html#files_and_directories).
+
+If you use the default XDG directories, this will be
+`$XDG_DATA_HOME/weechat/python`, or `~/.local/share/weechat/python` if
+`$XDG_DATA_HOME` is not set. If you use the old single directory, it will be
+`~/.weechat/python`.
+
+If you use this method and want it to load automatically when WeeChat starts,
+you have to create a symlink from the `autoload` directory to the script.
+
+E.g. to install and automatically load the latest version from the master
+branch when using `~/.local/share/weechat`:
 
 ```
-mkdir -p ~/.weechat/python/autoload
-cd ~/.weechat/python
+mkdir -p ~/.local/share/weechat/python/autoload
+cd ~/.local/share/weechat/python
 curl -O https://raw.githubusercontent.com/wee-slack/wee-slack/master/wee_slack.py
 ln -s ../wee_slack.py autoload
 ```
 
-### 3. Start WeeChat
-```
-weechat
-```
+If you already had WeeChat running when installing the script, or if you didn't
+enable autoload, you have to [load the
+script](https://weechat.org/files/doc/stable/weechat_scripting.en.html#load_script)
+by running this inside WeeChat: `/script load wee_slack.py`
 
-**NOTE:** If weechat is already running, the script can be loaded using `/python load wee_slack.py`.
-
-### 4. Add your Slack API token(s)
+### 3. Add your Slack API token(s)
 
 There are two types of tokens that can be used, OAuth tokens and session
 tokens. The official way to get a token is to use OAuth. However, this has
@@ -148,6 +168,10 @@ run in WeeChat. The command is of the form:
 /slack register <code>
 ```
 
+Note that this will store your token in plain text in the
+`plugins.var.python.slack.slack_api_token` option. See "Optional: Secure the
+tokens" below for how to secure it.
+
 Your Slack team is now added, and you can complete the setup by reloading the
 wee-slack script.
 
@@ -164,8 +188,31 @@ token (but not the token itself). If you're worried about this, you can use the
 1. Open and sign into the [Slack customization page](https://my.slack.com/customize). Check that you end up on the correct team.
 2. Open the developer console (`Ctrl+Shift+J`/`Cmd+Opt+J` in Chrome and `Ctrl+Shift+K`/`Cmd+Opt+K` in Firefox).
 3. Paste and run this code: `window.prompt("Session token:", TS.boot_data.api_token)`
-4. A prompt with the token will appear. Copy the token, return to WeeChat and run `/slack register <token>`.
-5. Reload the script with `/python reload slack`.
+4. A prompt with the token will appear. Copy the token.
+5. In the developer console go to Application in Chrome or Storage in Firefox.
+6. Expand Cookies and click on the domain.
+7. Find the cookie named `d` and copy the value.
+8. Return to WeeChat and run `/slack register <token>:<cookie>`.
+9. Reload the script with `/python reload slack`.
+
+Note that this will store your token in plain text in the
+`plugins.var.python.slack.slack_api_token` option. See "Optional: Secure the
+tokens" below for how to secure it.
+
+Note that if you log in or out of any teams in your browser, the cookie will be
+invalidated, and you will have to update it.
+
+Note that in some cases it may be necessary to include the `d-s` cookie as
+well. If so, you can supply it in this format `<token>:d=<d_cookie>;d-s=<d-s_cookie>`.
+
+If you use Chrome or Firefox, you can run the `extract_token_from_browser.py`
+script to get the tokens and cookies for all the teams you're logged into:
+
+```
+./extract_token_from_browser.py <browser>
+```
+
+(Note this script requires the Plyvel, PyCryptodome and SecretStorage libraries for Chrome and may require the python-snappy library for Firefox.)
 
 #### Optional: Connecting to multiple teams
 
@@ -174,8 +221,11 @@ If you set the token option yourself, you should separate the tokens with
 commas.
 
 ```
-/set plugins.var.python.slack.slack_api_token <token1>,<token2>,<token3>
+/mute /set plugins.var.python.slack.slack_api_token <token1>,<token2>,<token3>
 ```
+
+The `/mute` prefix is to prevent "Option changed ..." from being printed to the
+core buffer, so your token is not logged in your buffer logs.
 
 #### Optional: Secure the tokens
 
@@ -279,31 +329,12 @@ _Note: labels do not persist once a thread buffer is closed_
 To enable rendering of emoji characters and tab completion of emoji names, copy
 or symlink the
 [`weemoji.json`](https://github.com/wee-slack/wee-slack/blob/master/weemoji.json)
-file to your weechat config directory (e.g. `~/.weechat`). If doing this after
-starting wee-slack, you will have to reload it by running `/python reload
-slack`. Then append `|%(emoji)` to the `weechat.completion.default_template`
-config option, e.g. like this:
-
-```
-/set weechat.completion.default_template "%(nicks)|%(irc_channels)|%(emoji)"
-```
+file to your WeeChat config directory (e.g. `~/.local/share/weechat` or
+`~/.weechat`). If doing this after starting wee-slack, you will have to reload
+it by running `/python reload slack`.
 
 Emoji names can be completed by typing colon and the start of the emoji name
 and pressing tab.
-
-### User group tab completions
-
-To enable tab completions for usergroups append `|%(usergroups)` to the
-`weechat.completion.default_template` config option, e.g. like this:
-
-```
-/set weechat.completion.default_template "%(nicks)|%(irc_channels)|%(usergroups)"
-```
-
-If you already added `%(emoji)` to this config option, like described in the
-last section, make sure not to overwrite that. The usergroup will appear in the
-same format as nicks, like the following: `@marketing`, where marketing is the
-usergroup handle.
 
 ### Cursor and mouse mode
 
@@ -312,12 +343,12 @@ The cursor mode and mouse mode can be used to interact with older messages, for 
 If mouse mode is enabled, the default behavior when right-clicking on a message is to paste its id in the input. It can be used in `/reply`, `s/` substitution/deletion and in `+:emoji:` commands instead of a message number.
 It can also be used as an argument to the `/slack linkarchive` command.
 
-In cursor mode, the `M` key achieves the same result (memo: the default for weechat is to paste the message with `m`, `M` simply copies the id).
+In cursor mode, the `M` key achieves the same result (memo: the default for WeeChat is to paste the message with `m`, `M` simply copies the id).
 In addition, `R` will prepare a `/reply id` and `D` will delete the message (provided it's yours).
 `T` will open the thread associated to a message, equivalent to `/thread id`
 `L` will call the `/slack linkarchive` command behind the hood and paste it to the current input.
 
-Please see weechat's documentation about [how to use the cursor mode](https://weechat.org/files/doc/stable/weechat_user.en.html#key_bindings_cursor_context) or [adapt the bindings](https://weechat.org/files/doc/stable/weechat_user.en.html#command_weechat_key) to your preference.
+Please see WeeChat's documentation about [how to use the cursor mode](https://weechat.org/files/doc/stable/weechat_user.en.html#key_bindings_cursor_context) or [adapt the bindings](https://weechat.org/files/doc/stable/weechat_user.en.html#command_weechat_key) to your preference.
 
 Default key bindings:
 ```
@@ -395,6 +426,13 @@ have to test them.
 
 ### How do I send messages with multiple lines?
 
+With WeeChat >= 4.0.0 this is supported out of the box. You can either press
+Alt+Enter to insert a line break, or paste something containing multiple lines.
+
+For older versions of WeeChat, continue reading the next section.
+
+#### For WeeChat < 4.0.0
+
 You have to install a script to be able to send multiple lines, e.g. the
 `multiline.pl` script with: `/script install multiline.pl`
 
@@ -423,7 +461,7 @@ default, but should work after running these commands:
 /key bind ctrl-J /input magic_enter
 ```
 
-You may also want to disable weechats paste prompt, since that is not necessary
+You may also want to disable WeeChat's paste prompt, since that is not necessary
 when using `multiline.pl`:
 
 ```
@@ -473,4 +511,4 @@ with:
 Support
 -------
 
-wee-slack is provided without any warranty whatsoever, but you are welcome to ask questions in #wee-slack on freenode.
+wee-slack is provided without any warranty whatsoever, but you are welcome to ask questions in #wee-slack on [Libera.Chat](https://libera.chat/).
